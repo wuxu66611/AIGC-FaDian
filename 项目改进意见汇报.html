@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>发电系统AIGC可研报告生成器 - 项目改进意见汇报</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+    
+    :root {
+      --primary: #3b82f6;
+      --primary-dark: #2563eb;
+      --secondary: #10b981;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+      --dark: #1e293b;
+      --light: #f8fafc;
+    }
+    
+    body {
+      font-family: 'Noto Sans SC', sans-serif;
+      background-color: #f1f5f9;
+      color: var(--dark);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    
+    .slide {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 4rem;
+      text-align: center;
+      background: white;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      opacity: 0;
+      transform: translateY(50px);
+      transition: all 0.8s ease;
+      position: relative;
+    }
+    
+    .slide.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    .slide h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      color: var(--primary);
+      opacity: 0;
+      transform: translateY(-20px);
+      animation: fadeInUp 1s ease 0.3s forwards;
+    }
+    
+    .slide h2 {
+      font-size: 2rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      color: var(--dark);
+      opacity: 0;
+      transform: translateY(-20px);
+      animation: fadeInUp 1s ease 0.5s forwards;
+    }
+    
+    .slide h3 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--dark);
+      opacity: 0;
+      transform: translateY(-20px);
+      animation: fadeInUp 1s ease 0.7s forwards;
+    }
+    
+    .slide p {
+      font-size: 1.1rem;
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+      max-width: 800px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 1s ease 0.9s forwards;
+    }
+    
+    .content {
+      max-width: 1000px;
+      width: 100%;
+      opacity: 0;
+      transform: translateY(30px);
+      animation: fadeInUp 1s ease 1.1s forwards;
+    }
+    
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2rem;
+    }
+    
+    .card {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    
+    .slide.active .card {
+      animation: fadeInUp 0.8s ease forwards;
+    }
+    
+    .slide.active .card:nth-child(1) { animation-delay: 1.3s; }
+    .slide.active .card:nth-child(2) { animation-delay: 1.5s; }
+    .slide.active .card:nth-child(3) { animation-delay: 1.7s; }
+    .slide.active .card:nth-child(4) { animation-delay: 1.9s; }
+    
+    .card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+    
+    .card h4 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--primary);
+    }
+    
+    .card ul {
+      text-align: left;
+      padding-left: 1.5rem;
+    }
+    
+    .card li {
+      margin-bottom: 0.5rem;
+      opacity: 0;
+      transform: translateX(-10px);
+    }
+    
+    .slide.active .card li {
+      animation: fadeInLeft 0.6s ease forwards;
+    }
+    
+    .problem-card {
+      background: linear-gradient(135deg, #fef2f2, #fee2e2);
+      border-left: 4px solid var(--danger);
+    }
+    
+    .solution-card {
+      background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+      border-left: 4px solid var(--secondary);
+    }
+    
+    .priority-card {
+      background: linear-gradient(135deg, #fefce8, #fef3c7);
+      border-left: 4px solid var(--accent);
+    }
+    
+    .nav {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      display: flex;
+      gap: 1rem;
+      z-index: 1000;
+    }
+    
+    .nav button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 6px rgba(59, 130, 246, 0.3);
+      transition: all 0.3s ease;
+      opacity: 0;
+      animation: fadeIn 1s ease 2s forwards;
+    }
+    
+    .nav button:hover {
+      background: var(--primary-dark);
+      transform: scale(1.1);
+    }
+    
+    .slide-number {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      background: var(--primary);
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      font-weight: 600;
+      opacity: 0;
+      animation: fadeIn 0.5s ease 0.2s forwards;
+    }
+    
+    .priority-high { color: var(--danger); font-weight: 600; }
+    .priority-medium { color: var(--accent); font-weight: 600; }
+    .priority-low { color: var(--secondary); font-weight: 600; }
+    
+    /* 动画定义 */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    @keyframes fadeInLeft {
+      from {
+        opacity: 0;
+        transform: translateX(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    
+    /* 响应式设计 */
+    @media (max-width: 768px) {
+      .slide {
+        padding: 2rem;
+      }
+      
+      .slide h1 {
+        font-size: 2rem;
+      }
+      
+      .slide h2 {
+        font-size: 1.5rem;
+      }
+      
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 导航按钮 -->
+  <div class="nav">
+    <button onclick="prevSlide()">←</button>
+    <button onclick="nextSlide()">→</button>
+  </div>
+
+  <!-- 幻灯片1：标题页 -->
+  <div class="slide active">
+    <div class="slide-number">1</div>
+    <div class="content">
+      <h1>发电系统AIGC可研报告生成器</h1>
+      <h2>项目改进意见汇报</h2>
+      <p>基于现有项目现状的深度分析与优化建议</p>
+      <p>汇报日期：2026年3月24日</p>
+    </div>
+  </div>
+
+  <!-- 幻灯片2：项目现状概述 -->
+  <div class="slide">
+    <div class="slide-number">2</div>
+    <div class="content">
+      <h2>项目现状概述</h2>
+      <p>经过对现有项目的全面评估，我们识别出以下关键现状：</p>
+      <div class="grid">
+        <div class="card">
+          <h4>已实现功能</h4>
+          <ul>
+            <li>基础智能体配置界面（OpenAI GPT、Anthropic Claude、本地智能体）</li>
+            <li>发电系统参数输入表单</li>
+            <li>模拟报告生成功能</li>
+            <li>本地存储配置保存</li>
+            <li>响应式界面设计</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>技术栈</h4>
+          <ul>
+            <li>React 18 + TypeScript</li>
+            <li>Vite构建工具</li>
+            <li>ESLint代码检查</li>
+            <li>LocalStorage数据存储</li>
+            <li>CSS3样式设计</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>当前局限</h4>
+          <ul>
+            <li>仅支持模拟数据，未接入真实智能体API</li>
+            <li>缺少数据可视化功能</li>
+            <li>报告导出功能缺失</li>
+            <li>缺少用户认证和权限管理</li>
+            <li>无历史报告管理功能</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>代码质量</h4>
+          <ul>
+            <li>TypeScript类型定义完整</li>
+            <li>组件结构清晰</li>
+            <li>状态管理较为简单</li>
+            <li>缺少单元测试</li>
+            <li>错误处理机制不完善</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片3：核心问题识别 -->
+  <div class="slide">
+    <div class="slide-number">3</div>
+    <div class="content">
+      <h2>核心问题识别</h2>
+      <p>通过代码审查和功能测试，我们识别出以下关键问题：</p>
+      <div class="grid">
+        <div class="card problem-card">
+          <h4>功能层面问题</h4>
+          <ul>
+            <li><span class="priority-high">【高优先级】</span>未接入真实智能体API，仅使用模拟数据</li>
+            <li><span class="priority-high">【高优先级】</span>缺少Seedance智能体集成（API Key已提供但未使用）</li>
+            <li><span class="priority-medium">【中优先级】</span>报告生成是静态模板，缺乏智能分析</li>
+            <li><span class="priority-medium">【中优先级】</span>缺少数据可视化（Chart.js已安装但未使用）</li>
+            <li><span class="priority-low">【低优先级】</span>表单验证机制不完善</li>
+          </ul>
+        </div>
+        <div class="card problem-card">
+          <h4>技术架构问题</h4>
+          <ul>
+            <li><span class="priority-high">【高优先级】</span>所有状态集中在App组件，难以维护</li>
+            <li><span class="priority-medium">【中优先级】</span>缺少API错误处理和重试机制</li>
+            <li><span class="priority-medium">【中优先级】</span>缺少加载状态管理</li>
+            <li><span class="priority-low">【低优先级】</span>CSS样式全部在index.css，未模块化</li>
+            <li><span class="priority-low">【低优先级】</span>缺少性能优化（如React.memo）</li>
+          </ul>
+        </div>
+        <div class="card problem-card">
+          <h4>用户体验问题</h4>
+          <ul>
+            <li><span class="priority-high">【高优先级】</span>报告无法导出保存</li>
+            <li><span class="priority-medium">【中优先级】</span>缺少操作引导和帮助文档</li>
+            <li><span class="priority-medium">【中优先级】</span>缺少报告生成进度显示</li>
+            <li><span class="priority-low">【低优先级】</span>界面交互反馈不够丰富</li>
+            <li><span class="priority-low">【低优先级】</span>缺少深色模式支持</li>
+          </ul>
+        </div>
+        <div class="card problem-card">
+          <h4>安全与数据问题</h4>
+          <ul>
+            <li><span class="priority-high">【高优先级】</span>API Key以明文存储在LocalStorage</li>
+            <li><span class="priority-medium">【中优先级】</span>缺少数据加密机制</li>
+            <li><span class="priority-medium">【中优先级】</span>无用户认证机制</li>
+            <li><span class="priority-low">【低优先级】</span>缺少数据备份功能</li>
+            <li><span class="priority-low">【低优先级】</span>无操作日志记录</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片4：改进建议总览 -->
+  <div class="slide">
+    <div class="slide-number">4</div>
+    <div class="content">
+      <h2>改进建议总览</h2>
+      <p>针对识别出的问题，我们提出以下改进建议，按优先级排序：</p>
+      <div class="grid">
+        <div class="card priority-card">
+          <h4>第一阶段：核心功能完善（1-2周）</h4>
+          <ul>
+            <li>接入真实智能体API（Seedance、OpenAI等）</li>
+            <li>实现真实的报告生成功能</li>
+            <li>添加API错误处理和重试机制</li>
+            <li>优化状态管理架构</li>
+          </ul>
+        </div>
+        <div class="card priority-card">
+          <h4>第二阶段：功能增强（2-3周）</h4>
+          <ul>
+            <li>集成Chart.js实现数据可视化</li>
+            <li>添加报告导出功能（PDF、Word）</li>
+            <li>实现历史报告管理</li>
+            <li>完善表单验证机制</li>
+          </ul>
+        </div>
+        <div class="card priority-card">
+          <h4>第三阶段：用户体验优化（1-2周）</h4>
+          <ul>
+            <li>添加操作引导和帮助系统</li>
+            <li>优化界面交互和反馈</li>
+            <li>实现深色模式</li>
+            <li>添加响应式优化</li>
+          </ul>
+        </div>
+        <div class="card priority-card">
+          <h4>第四阶段：安全与架构（2-3周）</h4>
+          <ul>
+            <li>API Key加密存储</li>
+            <li>添加基础用户认证</li>
+            <li>代码重构和性能优化</li>
+            <li>添加单元测试</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片5：核心功能改进 - 智能体集成 -->
+  <div class="slide">
+    <div class="slide-number">5</div>
+    <div class="content">
+      <h2>核心功能改进：智能体集成</h2>
+      <h3>当前问题：仅使用模拟数据，未接入真实API</h3>
+      <div class="grid">
+        <div class="card solution-card">
+          <h4>改进方案</h4>
+          <ul>
+            <li>实现真实的API调用功能</li>
+            <li>集成Seedance智能体（API Key已提供）</li>
+            <li>支持OpenAI GPT和Anthropic Claude</li>
+            <li>添加智能体健康检查机制</li>
+            <li>实现智能体自动切换功能</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>技术实现</h4>
+          <ul>
+            <li>创建api.ts服务层统一管理API调用</li>
+            <li>实现请求拦截器和错误处理</li>
+            <li>添加请求超时和重试机制</li>
+            <li>使用axios或fetch进行HTTP请求</li>
+            <li>实现API响应类型定义</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>预期效果</h4>
+          <ul>
+            <li>生成真实、专业的可研报告</li>
+            <li>支持多种智能体选择</li>
+            <li>提高报告质量和准确性</li>
+            <li>增强系统实用性</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>实施建议</h4>
+          <ul>
+            <li>优先级：<span class="priority-high">高</span></li>
+            <li>预计工期：3-5天</li>
+            <li>技术难度：中等</li>
+            <li>风险：API调用限制和费用</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片6：核心功能改进 - 数据可视化 -->
+  <div class="slide">
+    <div class="slide-number">6</div>
+    <div class="content">
+      <h2>核心功能改进：数据可视化</h2>
+      <h3>当前问题：Chart.js已安装但未使用</h3>
+      <div class="grid">
+        <div class="card solution-card">
+          <h4>改进方案</h4>
+          <ul>
+            <li>集成Chart.js实现雷达图展示系统参数</li>
+            <li>添加投资分析图表（柱状图、饼图）</li>
+            <li>实现环境影响对比图</li>
+            <li>添加效率趋势分析图</li>
+            <li>支持图表导出功能</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>图表类型规划</h4>
+          <ul>
+            <li>雷达图：系统综合性能评估</li>
+            <li>柱状图：投资成本对比分析</li>
+            <li>饼图：成本构成分析</li>
+            <li>折线图：效率趋势预测</li>
+            <li>热力图：环境影响评估</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>预期效果</h4>
+          <ul>
+            <li>直观展示系统参数</li>
+            <li>提升报告专业度</li>
+            <li>便于决策分析</li>
+            <li>增强用户体验</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>实施建议</h4>
+          <ul>
+            <li>优先级：<span class="priority-medium">中</span></li>
+            <li>预计工期：2-3天</li>
+            <li>技术难度：低</li>
+            <li>依赖：Chart.js已安装</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片7：核心功能改进 - 报告导出 -->
+  <div class="slide">
+    <div class="slide-number">7</div>
+    <div class="content">
+      <h2>核心功能改进：报告导出</h2>
+      <h3>当前问题：报告只能在网页查看，无法导出</h3>
+      <div class="grid">
+        <div class="card solution-card">
+          <h4>改进方案</h4>
+          <ul>
+            <li>实现PDF导出功能</li>
+            <li>支持Word文档导出</li>
+            <li>添加HTML导出（保持格式）</li>
+            <li>支持Markdown格式导出</li>
+            <li>实现批量导出功能</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>技术选型</h4>
+          <ul>
+            <li>PDF：html2pdf.js或jsPDF</li>
+            <li>Word：docx.js库</li>
+            <li>HTML：原生实现</li>
+            <li>Markdown：自定义转换器</li>
+            <li>图表：Canvas转图片</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>功能特性</h4>
+          <ul>
+            <li>自定义报告模板</li>
+            <li>选择导出内容</li>
+            <li>添加公司Logo和水印</li>
+            <li>支持分页和页眉页脚</li>
+            <li>导出进度显示</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>实施建议</h4>
+          <ul>
+            <li>优先级：<span class="priority-high">高</span></li>
+            <li>预计工期：3-5天</li>
+            <li>技术难度：中等</li>
+            <li>建议：先实现PDF导出</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片8：架构优化建议 -->
+  <div class="slide">
+    <div class="slide-number">8</div>
+    <div class="content">
+      <h2>架构优化建议</h2>
+      <h3>当前问题：状态管理过于集中，代码耦合度高</h3>
+      <div class="grid">
+        <div class="card solution-card">
+          <h4>状态管理优化</h4>
+          <ul>
+            <li>引入Context API或Zustand进行全局状态管理</li>
+            <li>将状态按功能模块拆分</li>
+            <li>实现自定义Hooks复用逻辑</li>
+            <li>添加状态持久化机制</li>
+            <li>实现状态日志记录（开发环境）</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>组件拆分</h4>
+          <ul>
+            <li>将App组件拆分为多个子组件</li>
+            <li>创建独立的智能体配置组件</li>
+            <li>提取系统参数表单组件</li>
+            <li>分离报告展示组件</li>
+            <li>创建通用UI组件库</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>代码组织</h4>
+          <ul>
+            <li>按功能模块组织目录结构</li>
+            <li>创建services目录存放API服务</li>
+            <li>添加hooks目录存放自定义Hooks</li>
+            <li>创建utils目录存放工具函数</li>
+            <li>添加types目录统一管理类型</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>性能优化</h4>
+          <ul>
+            <li>使用React.memo优化组件渲染</li>
+            <li>实现useMemo和useCallback优化</li>
+            <li>添加虚拟滚动（长列表场景）</li>
+            <li>实现懒加载和代码分割</li>
+            <li>优化图片和资源加载</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片9：安全改进建议 -->
+  <div class="slide">
+    <div class="slide-number">9</div>
+    <div class="content">
+      <h2>安全改进建议</h2>
+      <h3>当前问题：API Key明文存储，存在安全隐患</h3>
+      <div class="grid">
+        <div class="card solution-card">
+          <h4>数据安全</h4>
+          <ul>
+            <li>API Key加密存储（使用crypto-js）</li>
+            <li>实现配置数据加密</li>
+            <li>添加数据完整性校验</li>
+            <li>实现自动备份机制</li>
+            <li>添加数据清理功能</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>访问控制</h4>
+          <ul>
+            <li>添加基础用户认证（可选）</li>
+            <li>实现操作权限控制</li>
+            <li>添加会话管理</li>
+            <li>实现操作日志记录</li>
+            <li>添加异常访问检测</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>传输安全</h4>
+          <ul>
+            <li>确保API调用使用HTTPS</li>
+            <li>实现请求签名验证</li>
+            <li>添加防CSRF保护</li>
+            <li>实现请求频率限制</li>
+            <li>添加输入数据过滤</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>隐私保护</h4>
+          <ul>
+            <li>添加隐私政策说明</li>
+            <li>实现数据导出功能</li>
+            <li>支持数据删除（GDPR合规）</li>
+            <li>添加Cookie同意管理</li>
+            <li>实现匿名使用模式</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片10：用户体验改进 -->
+  <div class="slide">
+    <div class="slide-number">10</div>
+    <div class="content">
+      <h2>用户体验改进</h2>
+      <div class="grid">
+        <div class="card solution-card">
+          <h4>交互优化</h4>
+          <ul>
+            <li>添加操作引导和新手教程</li>
+            <li>实现智能提示和自动补全</li>
+            <li>添加表单自动保存功能</li>
+            <li>优化加载状态和进度显示</li>
+            <li>添加操作撤销功能</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>界面美化</h4>
+          <ul>
+            <li>实现深色模式切换</li>
+            <li>添加主题定制功能</li>
+            <li>优化移动端适配</li>
+            <li>添加动画和过渡效果</li>
+            <li>实现响应式布局优化</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>帮助系统</h4>
+          <ul>
+            <li>添加在线帮助文档</li>
+            <li>实现参数说明提示</li>
+            <li>添加示例数据填充</li>
+            <li>创建视频教程链接</li>
+            <li>添加FAQ常见问题</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>反馈机制</h4>
+          <ul>
+            <li>添加用户反馈入口</li>
+            <li>实现错误报告自动提交</li>
+            <li>添加使用统计（匿名）</li>
+            <li>实现功能建议收集</li>
+            <li>添加版本更新提示</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片11：实施路线图 -->
+  <div class="slide">
+    <div class="slide-number">11</div>
+    <div class="content">
+      <h2>实施路线图</h2>
+      <div class="grid">
+        <div class="card">
+          <h4>第一阶段（第1-2周）</h4>
+          <ul>
+            <li><strong>Week 1:</strong> 智能体API集成</li>
+            <li>实现真实API调用功能</li>
+            <li>集成Seedance智能体</li>
+            <li>添加错误处理机制</li>
+            <li><strong>Week 2:</strong> 架构优化</li>
+            <li>重构状态管理</li>
+            <li>组件拆分和优化</li>
+            <li>代码目录结构调整</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>第二阶段（第3-4周）</h4>
+          <ul>
+            <li><strong>Week 3:</strong> 数据可视化</li>
+            <li>集成Chart.js</li>
+            <li>实现雷达图和柱状图</li>
+            <li>添加图表交互功能</li>
+            <li><strong>Week 4:</strong> 报告导出</li>
+            <li>实现PDF导出</li>
+            <li>添加Word导出</li>
+            <li>优化导出格式</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>第三阶段（第5-6周）</h4>
+          <ul>
+            <li><strong>Week 5:</strong> 功能增强</li>
+            <li>历史报告管理</li>
+            <li>报告模板定制</li>
+            <li>表单验证完善</li>
+            <li><strong>Week 6:</strong> 用户体验</li>
+            <li>添加操作引导</li>
+            <li>实现深色模式</li>
+            <li>优化界面交互</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>第四阶段（第7-8周）</h4>
+          <ul>
+            <li><strong>Week 7:</strong> 安全加固</li>
+            <li>API Key加密存储</li>
+            <li>数据安全保护</li>
+            <li>访问控制实现</li>
+            <li><strong>Week 8:</strong> 测试优化</li>
+            <li>添加单元测试</li>
+            <li>性能优化</li>
+            <li>文档完善</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片12：资源需求 -->
+  <div class="slide">
+    <div class="slide-number">12</div>
+    <div class="content">
+      <h2>资源需求评估</h2>
+      <div class="grid">
+        <div class="card">
+          <h4>人力资源</h4>
+          <ul>
+            <li><strong>前端开发：</strong>2人</li>
+            <li>React/TypeScript开发</li>
+            <li>UI/UX设计实现</li>
+            <li><strong>后端支持：</strong>1人（可选）</li>
+            <li>API接口开发</li>
+            <li>数据库设计（如需要）</li>
+            <li><strong>测试人员：</strong>1人</li>
+            <li>功能测试</li>
+            <li>用户体验测试</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>技术资源</h4>
+          <ul>
+            <li><strong>开发环境：</strong></li>
+            <li>VS Code编辑器</li>
+            <li>Node.js运行环境</li>
+            <li>Git版本控制</li>
+            <li><strong>第三方服务：</strong></li>
+            <li>智能体API（Seedance等）</li>
+            <li>CDN资源（Chart.js等）</li>
+            <li><strong>测试环境：</strong></li>
+            <li>浏览器兼容性测试</li>
+            <li>性能测试工具</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>时间成本</h4>
+          <ul>
+            <li><strong>总工期：</strong>8周（2个月）</li>
+            <li>核心功能：2周</li>
+            <li>功能增强：2周</li>
+            <li>用户体验：2周</li>
+            <li>安全测试：2周</li>
+            <li><strong>缓冲时间：</strong>1周</li>
+            <li>Bug修复</li>
+            <li>文档完善</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>预算估算</h4>
+          <ul>
+            <li><strong>人力成本：</strong></li>
+            <li>开发人员：主要成本</li>
+            <li>设计人员：按需投入</li>
+            <li><strong>第三方服务：</strong></li>
+            <li>智能体API调用费用</li>
+            <li>云服务（可选）</li>
+            <li><strong>其他成本：</strong></li>
+            <li>开发工具许可</li>
+            <li>测试设备</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片13：风险评估 -->
+  <div class="slide">
+    <div class="slide-number">13</div>
+    <div class="content">
+      <h2>风险评估与应对</h2>
+      <div class="grid">
+        <div class="card problem-card">
+          <h4>技术风险</h4>
+          <ul>
+            <li><strong>风险：</strong>智能体API不稳定或限制</li>
+            <li><strong>应对：</strong>实现多智能体备份机制</li>
+            <li><strong>风险：</strong>浏览器兼容性问题</li>
+            <li><strong>应对：</strong>使用Polyfill和降级方案</li>
+            <li><strong>风险：</strong>性能瓶颈</li>
+            <li><strong>应对：</strong>持续性能监控和优化</li>
+          </ul>
+        </div>
+        <div class="card problem-card">
+          <h4>项目风险</h4>
+          <ul>
+            <li><strong>风险：</strong>需求变更频繁</li>
+            <li><strong>应对：</strong>采用敏捷开发，快速迭代</li>
+            <li><strong>风险：</strong>人员变动</li>
+            <li><strong>应对：</strong>完善文档，知识共享</li>
+            <li><strong>风险：</strong>进度延期</li>
+            <li><strong>应对：</strong>设置里程碑，定期评审</li>
+          </ul>
+        </div>
+        <div class="card problem-card">
+          <h4>安全风险</h4>
+          <ul>
+            <li><strong>风险：</strong>API Key泄露</li>
+            <li><strong>应对：</strong>加密存储，定期轮换</li>
+            <li><strong>风险：</strong>数据丢失</li>
+            <li><strong>应对：</strong>自动备份，导出功能</li>
+            <li><strong>风险：</strong>XSS攻击</li>
+            <li><strong>应对：</strong>输入过滤，内容安全策略</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>风险缓解策略</h4>
+          <ul>
+            <li>建立代码审查机制</li>
+            <li>实施持续集成/持续部署</li>
+            <li>定期进行安全审计</li>
+            <li>建立应急响应计划</li>
+            <li>保持与第三方服务的沟通</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片14：预期收益 -->
+  <div class="slide">
+    <div class="slide-number">14</div>
+    <div class="content">
+      <h2>预期收益分析</h2>
+      <div class="grid">
+        <div class="card solution-card">
+          <h4>功能收益</h4>
+          <ul>
+            <li>实现真实智能报告生成</li>
+            <li>支持多种导出格式</li>
+            <li>提供数据可视化能力</li>
+            <li>增强系统实用性</li>
+            <li>提升报告专业度</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>用户体验收益</h4>
+          <ul>
+            <li>降低用户学习成本</li>
+            <li>提高操作效率</li>
+            <li>增强用户满意度</li>
+            <li>减少用户错误</li>
+            <li>提升产品竞争力</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>技术收益</h4>
+          <ul>
+            <li>提高代码可维护性</li>
+            <li>增强系统稳定性</li>
+            <li>降低技术债务</li>
+            <li>便于后续扩展</li>
+            <li>提升开发效率</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>商业价值</h4>
+          <ul>
+            <li>提升产品市场竞争力</li>
+            <li>扩大潜在用户群体</li>
+            <li>增加用户粘性</li>
+            <li>为商业化奠定基础</li>
+            <li>建立技术壁垒</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片15：总结与建议 -->
+  <div class="slide">
+    <div class="slide-number">15</div>
+    <div class="content">
+      <h2>总结与建议</h2>
+      <p class="mb-6">通过对现有项目的深入分析，我们识别出关键问题并提出了系统性的改进方案。以下是核心建议：</p>
+      <div class="grid">
+        <div class="card priority-card">
+          <h4>立即行动项（高优先级）</h4>
+          <ul>
+            <li>接入真实智能体API，替换模拟数据</li>
+            <li>实现报告导出功能（PDF/Word）</li>
+            <li>优化状态管理架构</li>
+            <li>添加API错误处理机制</li>
+          </ul>
+        </div>
+        <div class="card priority-card">
+          <h4>短期改进项（中优先级）</h4>
+          <ul>
+            <li>集成Chart.js实现数据可视化</li>
+            <li>完善表单验证机制</li>
+            <li>添加历史报告管理</li>
+            <li>优化用户体验和界面</li>
+          </ul>
+        </div>
+        <div class="card priority-card">
+          <h4>长期规划项（低优先级）</h4>
+          <ul>
+            <li>实现用户认证系统</li>
+            <li>添加云存储同步功能</li>
+            <li>开发移动端应用</li>
+            <li>构建插件生态系统</li>
+          </ul>
+        </div>
+        <div class="card solution-card">
+          <h4>关键成功因素</h4>
+          <ul>
+            <li>确保核心功能稳定可靠</li>
+            <li>保持代码质量和可维护性</li>
+            <li>持续关注用户反馈</li>
+            <li>建立完善的测试体系</li>
+          </ul>
+        </div>
+      </div>
+      <p class="mt-6">建议按照实施路线图分阶段推进，优先解决高优先级问题，确保项目质量的同时控制开发风险。预计8周内可以完成核心改进，使产品达到可发布状态。</p>
+    </div>
+  </div>
+
+  <script>
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide');
+    
+    function showSlide(index) {
+      if (index >= 0 && index < slides.length) {
+        slides.forEach(slide => slide.classList.remove('active'));
+        slides[index].classList.add('active');
+        window.scrollTo({
+          top: slides[index].offsetTop,
+          behavior: 'smooth'
+        });
+        currentSlide = index;
+      }
+    }
+    
+    function nextSlide() {
+      showSlide(currentSlide + 1);
+    }
+    
+    function prevSlide() {
+      showSlide(currentSlide - 1);
+    }
+    
+    window.onload = function() {
+      showSlide(0);
+    };
+    
+    window.addEventListener('scroll', function() {
+      const scrollPosition = window.scrollY + 100;
+      
+      for (let i = 0; i < slides.length; i++) {
+        const slideTop = slides[i].offsetTop;
+        const slideBottom = slideTop + slides[i].offsetHeight;
+        
+        if (scrollPosition >= slideTop && scrollPosition < slideBottom) {
+          if (currentSlide !== i) {
+            showSlide(i);
+          }
+          break;
+        }
+      }
+    });
+    
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'ArrowRight') {
+        nextSlide();
+      } else if (e.key === 'ArrowLeft') {
+        prevSlide();
+      }
+    });
+  </script>
+</body>
+</html>

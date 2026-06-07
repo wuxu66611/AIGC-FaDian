@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>发电系统AIGC可研报告生成器 - 完整介绍</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+    
+    :root {
+      --primary: #3b82f6;
+      --primary-dark: #2563eb;
+      --secondary: #10b981;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+      --dark: #1e293b;
+      --light: #f8fafc;
+    }
+    
+    body {
+      font-family: 'Noto Sans SC', sans-serif;
+      background-color: #f1f5f9;
+      color: var(--dark);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    
+    .slide {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 4rem;
+      text-align: center;
+      background: white;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      opacity: 0;
+      transform: translateY(50px);
+      transition: all 0.8s ease;
+      position: relative;
+    }
+    
+    .slide.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    .slide h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      color: var(--primary);
+      opacity: 0;
+      transform: translateY(-20px);
+      animation: fadeInUp 1s ease 0.3s forwards;
+    }
+    
+    .slide h2 {
+      font-size: 2rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      color: var(--dark);
+      opacity: 0;
+      transform: translateY(-20px);
+      animation: fadeInUp 1s ease 0.5s forwards;
+    }
+    
+    .slide h3 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--dark);
+      opacity: 0;
+      transform: translateY(-20px);
+      animation: fadeInUp 1s ease 0.7s forwards;
+    }
+    
+    .slide p {
+      font-size: 1.1rem;
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+      max-width: 800px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 1s ease 0.9s forwards;
+    }
+    
+    .content {
+      max-width: 1000px;
+      width: 100%;
+      opacity: 0;
+      transform: translateY(30px);
+      animation: fadeInUp 1s ease 1.1s forwards;
+    }
+    
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2rem;
+    }
+    
+    .card {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    
+    .slide.active .card {
+      animation: fadeInUp 0.8s ease forwards;
+    }
+    
+    .slide.active .card:nth-child(1) { animation-delay: 1.3s; }
+    .slide.active .card:nth-child(2) { animation-delay: 1.5s; }
+    .slide.active .card:nth-child(3) { animation-delay: 1.7s; }
+    .slide.active .card:nth-child(4) { animation-delay: 1.9s; }
+    
+    .card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+    
+    .card h4 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--primary);
+    }
+    
+    .card ul {
+      text-align: left;
+      padding-left: 1.5rem;
+    }
+    
+    .card li {
+      margin-bottom: 0.5rem;
+      opacity: 0;
+      transform: translateX(-10px);
+    }
+    
+    .slide.active .card li {
+      animation: fadeInLeft 0.6s ease forwards;
+    }
+    
+    .feature-card {
+      background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+      border-left: 4px solid var(--primary);
+    }
+    
+    .tech-card {
+      background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+      border-left: 4px solid var(--secondary);
+    }
+    
+    .advantages {
+      background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+      border-left: 4px solid var(--primary);
+    }
+    
+    .improvements {
+      background: linear-gradient(135deg, #fefce8, #fef3c7);
+      border-left: 4px solid var(--accent);
+    }
+    
+    .nav {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      display: flex;
+      gap: 1rem;
+      z-index: 1000;
+    }
+    
+    .nav button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 6px rgba(59, 130, 246, 0.3);
+      transition: all 0.3s ease;
+      opacity: 0;
+      animation: fadeIn 1s ease 2s forwards;
+    }
+    
+    .nav button:hover {
+      background: var(--primary-dark);
+      transform: scale(1.1);
+    }
+    
+    .slide-number {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      background: var(--primary);
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      font-weight: 600;
+      opacity: 0;
+      animation: fadeIn 0.5s ease 0.2s forwards;
+    }
+    
+    .process-step {
+      display: flex;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      text-align: left;
+      opacity: 0;
+      transform: translateX(-30px);
+    }
+    
+    .slide.active .process-step {
+      animation: fadeInLeft 0.8s ease forwards;
+    }
+    
+    .slide.active .process-step:nth-child(1) { animation-delay: 1.3s; }
+    .slide.active .process-step:nth-child(2) { animation-delay: 1.5s; }
+    .slide.active .process-step:nth-child(3) { animation-delay: 1.7s; }
+    .slide.active .process-step:nth-child(4) { animation-delay: 1.9s; }
+    
+    .step-number {
+      background: var(--primary);
+      color: white;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 1rem;
+      font-weight: 600;
+    }
+    
+    /* 动画定义 */
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+    
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    @keyframes fadeInLeft {
+      from {
+        opacity: 0;
+        transform: translateX(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+      }
+      to {
+        transform: translateX(0);
+      }
+    }
+    
+    /* 响应式设计 */
+    @media (max-width: 768px) {
+      .slide {
+        padding: 2rem;
+      }
+      
+      .slide h1 {
+        font-size: 2rem;
+      }
+      
+      .slide h2 {
+        font-size: 1.5rem;
+      }
+      
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 导航按钮 -->
+  <div class="nav">
+    <button onclick="prevSlide()">←</button>
+    <button onclick="nextSlide()">→</button>
+  </div>
+
+  <!-- 幻灯片1：标题页 -->
+  <div class="slide active">
+    <div class="slide-number">1</div>
+    <div class="content">
+      <h1>发电系统AIGC可研报告生成器</h1>
+      <h2>项目完整介绍</h2>
+      <p>基于React和TypeScript开发的智能发电系统可行性研究报告生成工具</p>
+    </div>
+  </div>
+
+  <!-- 幻灯片2：项目概述 -->
+  <div class="slide">
+    <div class="slide-number">2</div>
+    <div class="content">
+      <h2>项目概述</h2>
+      <p>本项目是一个基于React和TypeScript开发的发电系统AIGC可研报告生成器，旨在帮助用户快速生成专业的发电系统可行性研究报告。</p>
+      <p>系统支持链接各类智能体接口，分析发电系统各项指数，提出优化建议，并从行业内不同从业人员的视角对发电系统做出评价。</p>
+    </div>
+  </div>
+
+  <!-- 幻灯片3：核心功能 -->
+  <div class="slide">
+    <div class="slide-number">3</div>
+    <div class="content">
+      <h2>核心功能</h2>
+      <div class="grid">
+        <div class="card feature-card">
+          <h4>智能体接口配置</h4>
+          <ul>
+            <li>支持多种智能体接口（OpenAI GPT、Anthropic Claude、本地智能体、Seedance）</li>
+            <li>可启用/禁用不同智能体</li>
+            <li>支持配置API Key和Endpoint</li>
+            <li>配置自动保存到本地存储</li>
+          </ul>
+        </div>
+        <div class="card feature-card">
+          <h4>发电系统参数输入</h4>
+          <ul>
+            <li>系统类型：太阳能、风能、水能、核能、火力、生物质能</li>
+            <li>容量、效率、燃料类型、位置</li>
+            <li>投资、运行成本、环境影响、可靠性</li>
+            <li>其他参数</li>
+          </ul>
+        </div>
+        <div class="card feature-card">
+          <h4>报告生成</h4>
+          <ul>
+            <li>执行摘要：系统概况和主要指标</li>
+            <li>系统分析：详细参数和性能分析</li>
+            <li>优化建议：针对性的改进建议</li>
+            <li>行业视角：多专业角度评价</li>
+            <li>结论：综合分析和建议</li>
+          </ul>
+        </div>
+        <div class="card feature-card">
+          <h4>数据可视化</h4>
+          <ul>
+            <li>系统分析雷达图表</li>
+            <li>直观展示系统参数</li>
+            <li>响应式设计，适配不同屏幕尺寸</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片4：技术栈 -->
+  <div class="slide">
+    <div class="slide-number">4</div>
+    <div class="content">
+      <h2>技术栈</h2>
+      <div class="grid">
+        <div class="card tech-card">
+          <h4>前端技术</h4>
+          <ul>
+            <li>React 18</li>
+            <li>TypeScript</li>
+            <li>Vite</li>
+            <li>CSS3 (自定义样式)</li>
+            <li>Chart.js (数据可视化)</li>
+          </ul>
+        </div>
+        <div class="card tech-card">
+          <h4>外部依赖</h4>
+          <ul>
+            <li>React 18.2.0</li>
+            <li>React DOM 18.2.0</li>
+            <li>TypeScript 5.2.2</li>
+            <li>Vite 5.0.8</li>
+            <li>Chart.js 4.4.8</li>
+          </ul>
+        </div>
+        <div class="card tech-card">
+          <h4>项目结构</h4>
+          <ul>
+            <li>src/ - 源代码目录</li>
+            <li>dist/ - 构建输出目录</li>
+            <li>standalone.html - 独立HTML版本</li>
+            <li>项目说明.md - 项目文档</li>
+          </ul>
+        </div>
+        <div class="card tech-card">
+          <h4>部署方式</h4>
+          <ul>
+            <li>开发模式：npm run dev</li>
+            <li>生产构建：npm run build</li>
+            <li>独立HTML：直接打开使用</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片5：智能体配置 -->
+  <div class="slide">
+    <div class="slide-number">5</div>
+    <div class="content">
+      <h2>智能体配置</h2>
+      <div class="grid">
+        <div class="card">
+          <h4>Seedance智能体</h4>
+          <ul>
+            <li>API Key: 5c4b86f6-36d8-4ddc-8b6c-798de1658225</li>
+            <li>Endpoint: https://api.seedance.ai/v1/chat/completions</li>
+            <li>默认已启用</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>OpenAI GPT</h4>
+          <ul>
+            <li>需要配置API Key</li>
+            <li>支持最新模型</li>
+            <li>强大的自然语言处理能力</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Anthropic Claude</h4>
+          <ul>
+            <li>需要配置API Key</li>
+            <li>擅长长文本处理</li>
+            <li>安全性较高</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>本地智能体</h4>
+          <ul>
+            <li>可配置本地API端点</li>
+            <li>适合离线使用</li>
+            <li>保护数据隐私</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片6：界面设计 -->
+  <div class="slide">
+    <div class="slide-number">6</div>
+    <div class="content">
+      <h2>界面设计</h2>
+      <div class="grid">
+        <div class="card">
+          <h4>现代化视觉风格</h4>
+          <ul>
+            <li>渐变背景和卡片式设计</li>
+            <li>平滑的过渡动画效果</li>
+            <li>专业的色彩方案（蓝色为主色调）</li>
+            <li>响应式布局，适配不同屏幕尺寸</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>功能区域</h4>
+          <ul>
+            <li>顶部标题栏：项目名称和描述</li>
+            <li>标签页导航：智能体配置、系统参数、生成报告</li>
+            <li>智能体配置：配置各个智能体的API参数</li>
+            <li>系统参数：输入发电系统的各项指标</li>
+            <li>报告生成：生成和展示可研报告</li>
+            <li>行业视角：从不同专业角度评价系统</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片7：报告生成流程 -->
+  <div class="slide">
+    <div class="slide-number">7</div>
+    <div class="content">
+      <h2>报告生成流程</h2>
+      <div style="max-width: 800px; margin: 0 auto; text-align: left;">
+        <div class="process-step">
+          <div class="step-number">1</div>
+          <div>
+            <h4>配置智能体</h4>
+            <p>在"智能体配置"标签页中配置智能体接口，选择要使用的智能体并设置相关参数。</p>
+          </div>
+        </div>
+        <div class="process-step">
+          <div class="step-number">2</div>
+          <div>
+            <h4>输入参数</h4>
+            <p>在"系统参数"标签页中输入发电系统的各项参数，包括系统类型、容量、效率等。</p>
+          </div>
+        </div>
+        <div class="process-step">
+          <div class="step-number">3</div>
+          <div>
+            <h4>生成报告</h4>
+            <p>在"生成报告"标签页中点击"生成报告"按钮，系统会调用智能体分析参数并生成报告。</p>
+          </div>
+        </div>
+        <div class="process-step">
+          <div class="step-number">4</div>
+          <div>
+            <h4>查看报告</h4>
+            <p>生成完成后，查看报告的各个部分，包括执行摘要、系统分析、优化建议和行业视角。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片8：数据存储 -->
+  <div class="slide">
+    <div class="slide-number">8</div>
+    <div class="content">
+      <h2>数据存储</h2>
+      <p>本项目采用本地存储方式保存用户配置，确保数据安全和便捷使用：</p>
+      <div class="grid">
+        <div class="card">
+          <h4>本地存储</h4>
+          <ul>
+            <li>智能体配置自动保存到浏览器本地存储</li>
+            <li>系统参数自动保存</li>
+            <li>刷新页面后配置不会丢失</li>
+            <li>支持跨会话保存</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>数据安全</h4>
+          <ul>
+            <li>API Key本地存储，不发送到服务器</li>
+            <li>敏感信息保护</li>
+            <li>用户数据完全控制在本地</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片9：市场现状分析 -->
+  <div class="slide">
+    <div class="slide-number">9</div>
+    <div class="content">
+      <h2>市场现状分析</h2>
+      <p>通过对市场上现有开源项目的调研，发现目前专门针对发电系统可研报告生成的AIGC工具相对较少，主要存在以下几类相关工具：</p>
+      <div class="grid">
+        <div class="card">
+          <h4>能源系统分析工具</h4>
+          <ul>
+            <li>虚拟电厂平台：专注于能源管理和优化</li>
+            <li>能源系统仿真工具：专注于技术仿真</li>
+            <li>缺乏报告生成功能</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>通用AIGC平台</h4>
+          <ul>
+            <li>通用报告生成器：缺乏能源领域专业性</li>
+            <li>代码生成平台：专注于代码生成</li>
+            <li>与报告生成不同</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>项目管理工具</h4>
+          <ul>
+            <li>甘特图生成器：专注于项目规划</li>
+            <li>缺乏能源系统分析功能</li>
+            <li>不适合可研报告生成</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片10：项目优势 -->
+  <div class="slide">
+    <div class="slide-number">10</div>
+    <div class="content">
+      <h2>项目优势</h2>
+      <div class="grid">
+        <div class="card advantages">
+          <h4>行业专业性</h4>
+          <ul>
+            <li>专注于发电系统可研报告</li>
+            <li>包含专业的能源系统参数</li>
+            <li>专业的分析维度</li>
+          </ul>
+        </div>
+        <div class="card advantages">
+          <h4>多智能体集成</h4>
+          <ul>
+            <li>支持多种智能体接口</li>
+            <li>包括Seedance、OpenAI GPT等</li>
+            <li>灵活的接口配置</li>
+          </ul>
+        </div>
+        <div class="card advantages">
+          <h4>多视角分析</h4>
+          <ul>
+            <li>工程师视角</li>
+            <li>投资者视角</li>
+            <li>环保专家视角</li>
+            <li>运营管理人员视角</li>
+          </ul>
+        </div>
+        <div class="card advantages">
+          <h4>技术特点</h4>
+          <ul>
+            <li>数据可视化（Chart.js）</li>
+            <li>现代化响应式设计</li>
+            <li>本地存储功能</li>
+            <li>独立HTML版本</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片11：改进空间 - 功能增强 -->
+  <div class="slide">
+    <div class="slide-number">11</div>
+    <div class="content">
+      <h2>改进空间</h2>
+      <h3>1. 功能增强</h3>
+      <div class="grid">
+        <div class="card improvements">
+          <h4>报告导出功能</h4>
+          <ul>
+            <li>支持导出为PDF、Word等格式</li>
+            <li>方便分享和打印</li>
+            <li>自定义导出模板</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>历史报告管理</h4>
+          <ul>
+            <li>保存和管理历史生成的报告</li>
+            <li>支持比较分析</li>
+            <li>报告版本控制</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>多语言支持</h4>
+          <ul>
+            <li>增加英文等多语言支持</li>
+            <li>拓展国际应用</li>
+            <li>专业术语翻译</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>模板定制</h4>
+          <ul>
+            <li>允许用户自定义报告模板</li>
+            <li>灵活的输出格式</li>
+            <li>行业特定模板</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片12：改进空间 - 技术改进 -->
+  <div class="slide">
+    <div class="slide-number">12</div>
+    <div class="content">
+      <h2>改进空间</h2>
+      <h3>2. 技术改进</h3>
+      <div class="grid">
+        <div class="card improvements">
+          <h4>智能体集成优化</h4>
+          <ul>
+            <li>增加更多智能体接口</li>
+            <li>如Google Gemini、Meta Llama等</li>
+            <li>智能体选择和切换</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>API集成</h4>
+          <ul>
+            <li>与能源数据API集成</li>
+            <li>自动获取实时数据</li>
+            <li>数据验证和清洗</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>机器学习模型</h4>
+          <ul>
+            <li>训练专门的能源领域模型</li>
+            <li>提高分析准确性</li>
+            <li>模型持续优化</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>性能优化</h4>
+          <ul>
+            <li>减少报告生成时间</li>
+            <li>提高响应速度</li>
+            <li>优化资源使用</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片13：改进空间 - 内容深度 -->
+  <div class="slide">
+    <div class="slide-number">13</div>
+    <div class="content">
+      <h2>改进空间</h2>
+      <h3>3. 内容深度</h3>
+      <div class="grid">
+        <div class="card improvements">
+          <h4>行业标准集成</h4>
+          <ul>
+            <li>整合最新的能源行业标准</li>
+            <li>符合规范要求</li>
+            <li>标准自动更新</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>案例库</h4>
+          <ul>
+            <li>建立发电系统案例库</li>
+            <li>提供参考和对比</li>
+            <li>案例分析和学习</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>财务分析</h4>
+          <ul>
+            <li>详细的财务分析模块</li>
+            <li>投资回报率计算</li>
+            <li>回收期分析</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>风险评估</h4>
+          <ul>
+            <li>风险评估模型</li>
+            <li>应对策略分析</li>
+            <li>风险等级评估</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片14：改进空间 - 用户体验 -->
+  <div class="slide">
+    <div class="slide-number">14</div>
+    <div class="content">
+      <h2>改进空间</h2>
+      <h3>4. 用户体验</h3>
+      <div class="grid">
+        <div class="card improvements">
+          <h4>协作功能</h4>
+          <ul>
+            <li>支持多用户协作编辑</li>
+            <li>评论和反馈功能</li>
+            <li>权限管理</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>云存储</h4>
+          <ul>
+            <li>增加云存储选项</li>
+            <li>跨设备访问</li>
+            <li>数据备份和恢复</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>移动端适配</h4>
+          <ul>
+            <li>优化移动端体验</li>
+            <li>响应式设计</li>
+            <li>移动应用开发</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>语音输入</h4>
+          <ul>
+            <li>增加语音输入功能</li>
+            <li>提高参数输入效率</li>
+            <li>语音命令支持</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片15：改进空间 - 开源社区 -->
+  <div class="slide">
+    <div class="slide-number">15</div>
+    <div class="content">
+      <h2>改进空间</h2>
+      <h3>5. 开源社区</h3>
+      <div class="grid">
+        <div class="card improvements">
+          <h4>文档完善</h4>
+          <ul>
+            <li>建立详细的开发文档</li>
+            <li>API文档</li>
+            <li>用户指南</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>插件系统</h4>
+          <ul>
+            <li>开发插件系统</li>
+            <li>支持功能扩展</li>
+            <li>插件市场</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>社区贡献</h4>
+          <ul>
+            <li>鼓励社区贡献</li>
+            <li>代码审查流程</li>
+            <li>贡献指南</li>
+          </ul>
+        </div>
+        <div class="card improvements">
+          <h4>案例分享</h4>
+          <ul>
+            <li>建立用户案例分享平台</li>
+            <li>促进知识交流</li>
+            <li>最佳实践分享</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片16：未来计划 -->
+  <div class="slide">
+    <div class="slide-number">16</div>
+    <div class="content">
+      <h2>未来计划</h2>
+      <div class="grid">
+        <div class="card">
+          <h4>功能扩展</h4>
+          <ul>
+            <li>支持更多智能体接口</li>
+            <li>增加报告导出功能（PDF、Word等）</li>
+            <li>增强数据可视化功能</li>
+            <li>支持更多发电系统类型的分析</li>
+            <li>添加历史报告管理功能</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>技术发展</h4>
+          <ul>
+            <li>机器学习模型训练</li>
+            <li>API集成扩展</li>
+            <li>性能优化</li>
+            <li>安全性增强</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>社区建设</h4>
+          <ul>
+            <li>文档完善</li>
+            <li>插件系统</li>
+            <li>社区贡献</li>
+            <li>案例分享</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 幻灯片17：结论 -->
+  <div class="slide">
+    <div class="slide-number">17</div>
+    <div class="content">
+      <h2>结论</h2>
+      <p class="mb-6">发电系统AIGC可研报告生成器是一个专注于能源行业的智能工具，通过集成多种智能体接口，为用户提供专业、全面的发电系统可行性研究报告。</p>
+      <p class="mb-6">系统具有以下核心价值：</p>
+      <ul style="text-align: left; max-width: 600px; margin: 0 auto; margin-bottom: 2rem;">
+        <li>降低报告生成时间和成本</li>
+        <li>提供多视角专业分析</li>
+        <li>支持多种智能体选择</li>
+        <li>现代化用户界面</li>
+        <li>灵活的部署方式</li>
+      </ul>
+      <p>未来，我们将继续完善系统功能，增强技术能力，扩大应用场景，使其成为发电系统可研报告生成的行业标准工具。</p>
+    </div>
+  </div>
+
+  <script>
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide');
+    
+    function showSlide(index) {
+      if (index >= 0 && index < slides.length) {
+        // 移除所有幻灯片的active类
+        slides.forEach(slide => slide.classList.remove('active'));
+        // 添加当前幻灯片的active类
+        slides[index].classList.add('active');
+        // 滚动到当前幻灯片
+        window.scrollTo({
+          top: slides[index].offsetTop,
+          behavior: 'smooth'
+        });
+        currentSlide = index;
+      }
+    }
+    
+    function nextSlide() {
+      showSlide(currentSlide + 1);
+    }
+    
+    function prevSlide() {
+      showSlide(currentSlide - 1);
+    }
+    
+    // 初始显示第一页
+    window.onload = function() {
+      showSlide(0);
+    };
+    
+    // 监听滚动，更新当前幻灯片
+    window.addEventListener('scroll', function() {
+      const scrollPosition = window.scrollY + 100;
+      
+      for (let i = 0; i < slides.length; i++) {
+        const slideTop = slides[i].offsetTop;
+        const slideBottom = slideTop + slides[i].offsetHeight;
+        
+        if (scrollPosition >= slideTop && scrollPosition < slideBottom) {
+          if (currentSlide !== i) {
+            showSlide(i);
+          }
+          break;
+        }
+      }
+    });
+    
+    // 键盘导航
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'ArrowRight') {
+        nextSlide();
+      } else if (e.key === 'ArrowLeft') {
+        prevSlide();
+      }
+    });
+  </script>
+</body>
+</html>

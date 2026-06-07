@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>发电系统AIGC可研报告生成器</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+      
+      :root {
+        --primary: #3b82f6;
+        --primary-dark: #2563eb;
+        --secondary: #10b981;
+        --accent: #f59e0b;
+        --danger: #ef4444;
+        --dark: #1e293b;
+        --light: #f8fafc;
+      }
+      
+      body {
+        font-family: 'Noto Sans SC', sans-serif;
+        background-color: #f1f5f9;
+        color: var(--dark);
+      }
+      
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem;
+      }
+      
+      .card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        transition: all 0.3s ease;
+      }
+      
+      .card:hover {
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      }
+      
+      .tab {
+        position: relative;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+      
+      .tab::after {
+        content: '';
+        position: absolute;
+        bottom: -2px;
+        left: 0;
+        width: 0;
+        height: 3px;
+        background-color: var(--primary);
+        transition: width 0.3s ease;
+      }
+      
+      .tab.active::after {
+        width: 100%;
+      }
+      
+      .perspective-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        transition: all 0.3s ease;
+        border-top: 4px solid var(--primary);
+      }
+      
+      .perspective-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      }
+      
+      .generate-button {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        transition: all 0.3s ease;
+      }
+      
+      .generate-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.4);
+      }
+      
+      .loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+      }
+      
+      .loading::after {
+        content: '';
+        width: 32px;
+        height: 32px;
+        border: 4px solid rgba(59, 130, 246, 0.2);
+        border-top: 4px solid var(--primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+      
+      .form-group label {
+        font-weight: 500;
+        color: var(--dark);
+        margin-bottom: 0.5rem;
+        display: block;
+      }
+      
+      .form-group input,
+      .form-group textarea,
+      .form-group select {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+      }
+      
+      .form-group input:focus,
+      .form-group textarea:focus,
+      .form-group select:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+      }
+      
+      .agent-config {
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 1.5rem;
+        border: 1px solid #e2e8f0;
+        transition: all 0.3s ease;
+      }
+      
+      .agent-config:hover {
+        border-color: var(--primary);
+      }
+      
+      .output-content {
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 1.5rem;
+        white-space: pre-wrap;
+        font-family: monospace;
+        max-height: 400px;
+        overflow-y: auto;
+        border: 1px solid #e2e8f0;
+      }
+      
+      .header {
+        background: linear-gradient(135deg, var(--dark), #334155);
+        color: white;
+        padding: 3rem 0;
+        border-radius: 0 0 30px 30px;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      }
+      
+      .header h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+      }
+      
+      .header p {
+        font-size: 1.125rem;
+        opacity: 0.9;
+        max-width: 800px;
+        margin: 0 auto;
+      }
+      
+      @media (max-width: 768px) {
+        .container {
+          padding: 1rem;
+        }
+        
+        .header h1 {
+          font-size: 2rem;
+        }
+        
+        .header p {
+          font-size: 1rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="container text-center">
+        <h1>发电系统AIGC可研报告生成器</h1>
+        <p>智能分析发电系统各项指数，提供专业优化建议，多视角评价</p>
+      </div>
+    </div>
+    
+    <div class="container">
+      <div class="mb-8">
+        <div class="flex border-b border-gray-200">
+          <button class="tab active px-6 py-4 font-medium text-lg" data-tab="config">智能体配置</button>
+          <button class="tab px-6 py-4 font-medium text-lg" data-tab="params">系统参数</button>
+          <button class="tab px-6 py-4 font-medium text-lg" data-tab="report">生成报告</button>
+        </div>
+      </div>
+
+      <!-- 智能体配置 -->
+      <div class="tab-content active" id="config">
+        <div class="card p-6 mb-6">
+          <h2 class="text-2xl font-bold mb-6 text-gray-800">智能体接口配置</h2>
+          <div class="space-y-6">
+            <!-- OpenAI GPT -->
+            <div class="agent-config">
+              <h3 class="text-xl font-semibold mb-4 text-gray-800">OpenAI GPT</h3>
+              <div class="flex items-center mb-4">
+                <input type="checkbox" id="agent1-enabled" class="mr-2 h-5 w-5 text-blue-600 rounded">
+                <label for="agent1-enabled" class="text-gray-700">启用</label>
+              </div>
+              <div class="form-group mb-4">
+                <label for="agent1-api">API Key</label>
+                <input type="password" id="agent1-api" class="w-full">
+              </div>
+              <div class="form-group">
+                <label for="agent1-endpoint">Endpoint</label>
+                <input type="text" id="agent1-endpoint" value="https://api.openai.com/v1/chat/completions" class="w-full">
+              </div>
+            </div>
+
+            <!-- Anthropic Claude -->
+            <div class="agent-config">
+              <h3 class="text-xl font-semibold mb-4 text-gray-800">Anthropic Claude</h3>
+              <div class="flex items-center mb-4">
+                <input type="checkbox" id="agent2-enabled" class="mr-2 h-5 w-5 text-blue-600 rounded">
+                <label for="agent2-enabled" class="text-gray-700">启用</label>
+              </div>
+              <div class="form-group mb-4">
+                <label for="agent2-api">API Key</label>
+                <input type="password" id="agent2-api" class="w-full">
+              </div>
+              <div class="form-group">
+                <label for="agent2-endpoint">Endpoint</label>
+                <input type="text" id="agent2-endpoint" value="https://api.anthropic.com/v1/messages" class="w-full">
+              </div>
+            </div>
+
+            <!-- 本地智能体 -->
+            <div class="agent-config">
+              <h3 class="text-xl font-semibold mb-4 text-gray-800">本地智能体</h3>
+              <div class="flex items-center mb-4">
+                <input type="checkbox" id="agent3-enabled" class="mr-2 h-5 w-5 text-blue-600 rounded">
+                <label for="agent3-enabled" class="text-gray-700">启用</label>
+              </div>
+              <div class="form-group mb-4">
+                <label for="agent3-api">API Key</label>
+                <input type="password" id="agent3-api" class="w-full">
+              </div>
+              <div class="form-group">
+                <label for="agent3-endpoint">Endpoint</label>
+                <input type="text" id="agent3-endpoint" value="http://localhost:8000/api" class="w-full">
+              </div>
+            </div>
+
+            <!-- Seedance智能体 -->
+            <div class="agent-config">
+              <h3 class="text-xl font-semibold mb-4 text-gray-800">Seedance智能体</h3>
+              <div class="flex items-center mb-4">
+                <input type="checkbox" id="agent4-enabled" class="mr-2 h-5 w-5 text-blue-600 rounded" checked>
+                <label for="agent4-enabled" class="text-gray-700">启用</label>
+              </div>
+              <div class="form-group mb-4">
+                <label for="agent4-api">API Key</label>
+                <input type="password" id="agent4-api" value="5c4b86f6-36d8-4ddc-8b6c-798de1658225" class="w-full">
+              </div>
+              <div class="form-group">
+                <label for="agent4-endpoint">Endpoint</label>
+                <input type="text" id="agent4-endpoint" value="https://api.seedance.ai/v1/chat/completions" class="w-full">
+              </div>
+            </div>
+
+            <button id="save-config" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition duration-300 ease-in-out transform hover:-translate-y-1">
+              保存配置
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 系统参数 -->
+      <div class="tab-content hidden" id="params">
+        <div class="card p-6 mb-6">
+          <h2 class="text-2xl font-bold mb-6 text-gray-800">发电系统参数</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="form-group">
+              <label for="system-type">系统类型</label>
+              <select id="system-type" class="w-full">
+                <option value="太阳能">太阳能</option>
+                <option value="风能">风能</option>
+                <option value="水能">水能</option>
+                <option value="核能">核能</option>
+                <option value="火力">火力</option>
+                <option value="生物质能">生物质能</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="capacity">容量 (MW)</label>
+              <input type="number" id="capacity" value="100" class="w-full">
+            </div>
+
+            <div class="form-group">
+              <label for="efficiency">效率 (%)</label>
+              <input type="number" id="efficiency" value="15" class="w-full">
+            </div>
+
+            <div class="form-group">
+              <label for="fuel-type">燃料类型</label>
+              <select id="fuel-type" class="w-full">
+                <option value="可再生能源">可再生能源</option>
+                <option value="化石燃料">化石燃料</option>
+                <option value="核能">核能</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="location">位置</label>
+              <input type="text" id="location" value="中国" class="w-full">
+            </div>
+
+            <div class="form-group">
+              <label for="investment">总投资 (元)</label>
+              <input type="number" id="investment" value="5000000" class="w-full">
+            </div>
+
+            <div class="form-group">
+              <label for="operation-cost">年运行成本 (元)</label>
+              <input type="number" id="operation-cost" value="100000" class="w-full">
+            </div>
+
+            <div class="form-group">
+              <label for="environmental-impact">环境影响 (1-10)</label>
+              <input type="number" id="environmental-impact" value="1" min="1" max="10" class="w-full">
+            </div>
+
+            <div class="form-group">
+              <label for="reliability">可靠性 (%)</label>
+              <input type="number" id="reliability" value="90" min="0" max="100" class="w-full">
+            </div>
+
+            <div class="form-group md:col-span-2">
+              <label for="other-params">其他参数</label>
+              <textarea id="other-params" rows="4" class="w-full"></textarea>
+            </div>
+          </div>
+          <button id="save-params" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition duration-300 ease-in-out transform hover:-translate-y-1 mt-6">
+            保存配置
+          </button>
+        </div>
+      </div>
+
+      <!-- 生成报告 -->
+      <div class="tab-content hidden" id="report">
+        <div class="card p-6 mb-6">
+          <h2 class="text-2xl font-bold mb-6 text-gray-800">生成可研报告</h2>
+          <button id="generate-report" class="generate-button text-white font-bold py-4 px-8 rounded-lg text-lg transition duration-300 ease-in-out transform hover:-translate-y-1">
+            生成报告
+          </button>
+        </div>
+
+        <div id="loading" class="hidden">
+          <div class="loading"></div>
+        </div>
+
+        <div id="report-output" class="hidden">
+          <!-- 执行摘要 -->
+          <div class="card p-6 mb-6">
+            <h3 class="text-xl font-bold mb-4 text-gray-800">执行摘要</h3>
+            <p id="executive-summary" class="text-gray-700"></p>
+          </div>
+
+          <!-- 系统分析 -->
+          <div class="card p-6 mb-6">
+            <h3 class="text-xl font-bold mb-4 text-gray-800">系统分析</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+              <div>
+                <pre id="system-analysis" class="output-content"></pre>
+              </div>
+              <div>
+                <canvas id="system-chart" height="300"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- 优化建议 -->
+          <div class="card p-6 mb-6">
+            <h3 class="text-xl font-bold mb-4 text-gray-800">优化建议</h3>
+            <pre id="optimization-suggestions" class="output-content"></pre>
+          </div>
+
+          <!-- 行业视角 -->
+          <div class="card p-6 mb-6">
+            <h3 class="text-xl font-bold mb-6 text-gray-800">行业视角</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div class="perspective-card p-5">
+                <h4 class="text-lg font-semibold mb-3 text-blue-600">工程师</h4>
+                <p class="mb-3"><strong>评价：</strong><span id="engineer-evaluation"></span></p>
+                <p><strong>建议：</strong><span id="engineer-suggestions"></span></p>
+              </div>
+              <div class="perspective-card p-5">
+                <h4 class="text-lg font-semibold mb-3 text-green-600">投资者</h4>
+                <p class="mb-3"><strong>评价：</strong><span id="investor-evaluation"></span></p>
+                <p><strong>建议：</strong><span id="investor-suggestions"></span></p>
+              </div>
+              <div class="perspective-card p-5">
+                <h4 class="text-lg font-semibold mb-3 text-yellow-600">环保专家</h4>
+                <p class="mb-3"><strong>评价：</strong><span id="environmental-evaluation"></span></p>
+                <p><strong>建议：</strong><span id="environmental-suggestions"></span></p>
+              </div>
+              <div class="perspective-card p-5">
+                <h4 class="text-lg font-semibold mb-3 text-purple-600">运营管理</h4>
+                <p class="mb-3"><strong>评价：</strong><span id="operation-evaluation"></span></p>
+                <p><strong>建议：</strong><span id="operation-suggestions"></span></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 结论 -->
+          <div class="card p-6 mb-6">
+            <h3 class="text-xl font-bold mb-4 text-gray-800">结论</h3>
+            <p id="conclusion" class="text-gray-700"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // 状态管理
+      const state = {
+        agents: [
+          {
+            id: '1',
+            name: 'OpenAI GPT',
+            type: 'openai',
+            apiKey: '',
+            endpoint: 'https://api.openai.com/v1/chat/completions',
+            enabled: false
+          },
+          {
+            id: '2',
+            name: 'Anthropic Claude',
+            type: 'anthropic',
+            apiKey: '',
+            endpoint: 'https://api.anthropic.com/v1/messages',
+            enabled: false
+          },
+          {
+            id: '3',
+            name: '本地智能体',
+            type: 'local',
+            apiKey: '',
+            endpoint: 'http://localhost:8000/api',
+            enabled: false
+          },
+          {
+            id: '4',
+            name: 'Seedance智能体',
+            type: 'seedance',
+            apiKey: '5c4b86f6-36d8-4ddc-8b6c-798de1658225',
+            endpoint: 'https://api.seedance.ai/v1/chat/completions',
+            enabled: true
+          }
+        ],
+        powerSystemParams: {
+          systemType: '太阳能',
+          capacity: 100,
+          efficiency: 15,
+          fuelType: '可再生能源',
+          location: '中国',
+          investment: 5000000,
+          operationCost: 100000,
+          environmentalImpact: 1,
+          reliability: 90,
+          otherParams: ''
+        },
+        report: null,
+        loading: false
+      };
+
+      // 标签切换
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          // 移除所有标签的活动状态
+          document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+          // 添加当前标签的活动状态
+          tab.classList.add('active');
+          
+          // 隐藏所有内容
+          document.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
+          // 显示当前标签对应的内容
+          const tabId = tab.dataset.tab;
+          document.getElementById(tabId).classList.remove('hidden');
+        });
+      });
+
+      // 智能体配置事件
+      document.getElementById('agent1-enabled').addEventListener('change', (e) => {
+        state.agents[0].enabled = e.target.checked;
+      });
+
+      document.getElementById('agent1-api').addEventListener('input', (e) => {
+        state.agents[0].apiKey = e.target.value;
+      });
+
+      document.getElementById('agent1-endpoint').addEventListener('input', (e) => {
+        state.agents[0].endpoint = e.target.value;
+      });
+
+      document.getElementById('agent2-enabled').addEventListener('change', (e) => {
+        state.agents[1].enabled = e.target.checked;
+      });
+
+      document.getElementById('agent2-api').addEventListener('input', (e) => {
+        state.agents[1].apiKey = e.target.value;
+      });
+
+      document.getElementById('agent2-endpoint').addEventListener('input', (e) => {
+        state.agents[1].endpoint = e.target.value;
+      });
+
+      document.getElementById('agent3-enabled').addEventListener('change', (e) => {
+        state.agents[2].enabled = e.target.checked;
+      });
+
+      document.getElementById('agent3-api').addEventListener('input', (e) => {
+        state.agents[2].apiKey = e.target.value;
+      });
+
+      document.getElementById('agent3-endpoint').addEventListener('input', (e) => {
+        state.agents[2].endpoint = e.target.value;
+      });
+
+      // Seedance智能体事件
+      document.getElementById('agent4-enabled').addEventListener('change', (e) => {
+        state.agents[3].enabled = e.target.checked;
+      });
+
+      document.getElementById('agent4-api').addEventListener('input', (e) => {
+        state.agents[3].apiKey = e.target.value;
+      });
+
+      document.getElementById('agent4-endpoint').addEventListener('input', (e) => {
+        state.agents[3].endpoint = e.target.value;
+      });
+
+      // 系统参数事件
+      document.getElementById('system-type').addEventListener('change', (e) => {
+        state.powerSystemParams.systemType = e.target.value;
+      });
+
+      document.getElementById('capacity').addEventListener('input', (e) => {
+        state.powerSystemParams.capacity = parseFloat(e.target.value) || 0;
+      });
+
+      document.getElementById('efficiency').addEventListener('input', (e) => {
+        state.powerSystemParams.efficiency = parseFloat(e.target.value) || 0;
+      });
+
+      document.getElementById('fuel-type').addEventListener('change', (e) => {
+        state.powerSystemParams.fuelType = e.target.value;
+      });
+
+      document.getElementById('location').addEventListener('input', (e) => {
+        state.powerSystemParams.location = e.target.value;
+      });
+
+      document.getElementById('investment').addEventListener('input', (e) => {
+        state.powerSystemParams.investment = parseFloat(e.target.value) || 0;
+      });
+
+      document.getElementById('operation-cost').addEventListener('input', (e) => {
+        state.powerSystemParams.operationCost = parseFloat(e.target.value) || 0;
+      });
+
+      document.getElementById('environmental-impact').addEventListener('input', (e) => {
+        state.powerSystemParams.environmentalImpact = parseFloat(e.target.value) || 0;
+      });
+
+      document.getElementById('reliability').addEventListener('input', (e) => {
+        state.powerSystemParams.reliability = parseFloat(e.target.value) || 0;
+      });
+
+      document.getElementById('other-params').addEventListener('input', (e) => {
+        state.powerSystemParams.otherParams = e.target.value;
+      });
+
+      // 保存配置
+      document.getElementById('save-config').addEventListener('click', () => {
+        localStorage.setItem('agents', JSON.stringify(state.agents));
+        alert('智能体配置已保存');
+      });
+
+      document.getElementById('save-params').addEventListener('click', () => {
+        localStorage.setItem('powerSystemParams', JSON.stringify(state.powerSystemParams));
+        alert('系统参数已保存');
+      });
+
+      // 生成报告
+      document.getElementById('generate-report').addEventListener('click', async () => {
+        state.loading = true;
+        document.getElementById('loading').classList.remove('hidden');
+        document.getElementById('report-output').classList.add('hidden');
+
+        try {
+          // 模拟API调用延迟
+          await new Promise(resolve => setTimeout(resolve, 2000));
+          
+          // 生成模拟报告
+          state.report = {
+            executiveSummary: `本报告对${state.powerSystemParams.systemType}发电系统进行了详细分析。系统容量为${state.powerSystemParams.capacity}MW，效率为${state.powerSystemParams.efficiency}%，位于${state.powerSystemParams.location}。总投资为${state.powerSystemParams.investment}元，年运行成本为${state.powerSystemParams.operationCost}元。`,
+            systemAnalysis: `系统类型：${state.powerSystemParams.systemType}\n容量：${state.powerSystemParams.capacity}MW\n效率：${state.powerSystemParams.efficiency}%\n燃料类型：${state.powerSystemParams.fuelType}\n位置：${state.powerSystemParams.location}\n投资：${state.powerSystemParams.investment}元\n运行成本：${state.powerSystemParams.operationCost}元/年\n环境影响：${state.powerSystemParams.environmentalImpact}（1-10，1最低）\n可靠性：${state.powerSystemParams.reliability}%\n其他参数：${state.powerSystemParams.otherParams}`,
+            optimizationSuggestions: `1. 提高系统效率至${state.powerSystemParams.efficiency + 5}%\n2. 优化运行成本，预计可降低15%\n3. 增加储能系统，提高可靠性至95%\n4. 实施智能监控系统，实时监测系统性能\n5. 考虑混合能源方案，提高系统稳定性`,
+            industryPerspectives: [
+              {
+                role: '工程师',
+                evaluation: '系统设计合理，但效率仍有提升空间。建议优化组件配置，提高能量转换效率。',
+                suggestions: '采用更高效的太阳能板，优化逆变器配置，增加智能控制系统。'
+              },
+              {
+                role: '投资者',
+                evaluation: '投资回报率合理，但回收期较长。需要进一步分析市场前景和政策支持。',
+                suggestions: '申请政府补贴，优化融资结构，考虑长期收益。'
+              },
+              {
+                role: '环保专家',
+                evaluation: '环境影响较小，符合可持续发展要求。但仍需注意土地使用和生态影响。',
+                suggestions: '采用生态友好的安装方式，减少对当地生态的影响。'
+              },
+              {
+                role: '运营管理人员',
+                evaluation: '系统运行稳定，但维护成本较高。需要优化维护策略。',
+                suggestions: '建立定期维护计划，培训专业维护人员，采用远程监控系统。'
+              }
+            ],
+            conclusion: `综合分析表明，该${state.powerSystemParams.systemType}发电系统具有良好的发展前景。通过实施建议的优化措施，可以进一步提高系统性能，降低运行成本，增强市场竞争力。建议在实施过程中密切关注技术发展和政策变化，及时调整策略。`
+          };
+          
+          // 显示报告
+          document.getElementById('executive-summary').textContent = state.report.executiveSummary;
+          document.getElementById('system-analysis').textContent = state.report.systemAnalysis;
+          document.getElementById('optimization-suggestions').textContent = state.report.optimizationSuggestions;
+          document.getElementById('engineer-evaluation').textContent = state.report.industryPerspectives[0].evaluation;
+          document.getElementById('engineer-suggestions').textContent = state.report.industryPerspectives[0].suggestions;
+          document.getElementById('investor-evaluation').textContent = state.report.industryPerspectives[1].evaluation;
+          document.getElementById('investor-suggestions').textContent = state.report.industryPerspectives[1].suggestions;
+          document.getElementById('environmental-evaluation').textContent = state.report.industryPerspectives[2].evaluation;
+          document.getElementById('environmental-suggestions').textContent = state.report.industryPerspectives[2].suggestions;
+          document.getElementById('operation-evaluation').textContent = state.report.industryPerspectives[3].evaluation;
+          document.getElementById('operation-suggestions').textContent = state.report.industryPerspectives[3].suggestions;
+          document.getElementById('conclusion').textContent = state.report.conclusion;
+
+          // 绘制系统分析图表
+          drawSystemChart();
+        } catch (error) {
+          console.error('生成报告失败:', error);
+          alert('生成报告失败，请重试');
+        } finally {
+          state.loading = false;
+          document.getElementById('loading').classList.add('hidden');
+          document.getElementById('report-output').classList.remove('hidden');
+        }
+      });
+
+      // 绘制系统分析图表
+      function drawSystemChart() {
+        const ctx = document.getElementById('system-chart').getContext('2d');
+        
+        // 销毁之前的图表
+        if (window.systemChart) {
+          window.systemChart.destroy();
+        }
+        
+        window.systemChart = new Chart(ctx, {
+          type: 'radar',
+          data: {
+            labels: ['容量', '效率', '环境影响', '可靠性', '投资效益'],
+            datasets: [{
+              label: '系统参数',
+              data: [
+                state.powerSystemParams.capacity / 200, // 归一化到0-1
+                state.powerSystemParams.efficiency / 100,
+                1 - (state.powerSystemParams.environmentalImpact / 10), // 环境影响越低越好
+                state.powerSystemParams.reliability / 100,
+                1 - (state.powerSystemParams.operationCost / state.powerSystemParams.investment * 10) // 运行成本占投资比例越低越好
+              ],
+              backgroundColor: 'rgba(59, 130, 246, 0.2)',
+              borderColor: 'rgba(59, 130, 246, 1)',
+              borderWidth: 2,
+              pointBackgroundColor: 'rgba(59, 130, 246, 1)',
+              pointBorderColor: '#fff',
+              pointHoverBackgroundColor: '#fff',
+              pointHoverBorderColor: 'rgba(59, 130, 246, 1)'
+            }]
+          },
+          options: {
+            scales: {
+              r: {
+                angleLines: {
+                  display: true
+                },
+                suggestedMin: 0,
+                suggestedMax: 1
+              }
+            }
+          }
+        });
+      }
+
+      // 加载配置
+      function loadConfig() {
+        const savedAgents = localStorage.getItem('agents');
+        const savedParams = localStorage.getItem('powerSystemParams');
+        
+        if (savedAgents) {
+          state.agents = JSON.parse(savedAgents);
+          // 更新UI
+          document.getElementById('agent1-enabled').checked = state.agents[0].enabled;
+          document.getElementById('agent1-api').value = state.agents[0].apiKey;
+          document.getElementById('agent1-endpoint').value = state.agents[0].endpoint;
+          document.getElementById('agent2-enabled').checked = state.agents[1].enabled;
+          document.getElementById('agent2-api').value = state.agents[1].apiKey;
+          document.getElementById('agent2-endpoint').value = state.agents[1].endpoint;
+          document.getElementById('agent3-enabled').checked = state.agents[2].enabled;
+          document.getElementById('agent3-api').value = state.agents[2].apiKey;
+          document.getElementById('agent3-endpoint').value = state.agents[2].endpoint;
+          // Seedance智能体
+          if (state.agents[3]) {
+            document.getElementById('agent4-enabled').checked = state.agents[3].enabled;
+            document.getElementById('agent4-api').value = state.agents[3].apiKey;
+            document.getElementById('agent4-endpoint').value = state.agents[3].endpoint;
+          }
+        }
+        
+        if (savedParams) {
+          state.powerSystemParams = JSON.parse(savedParams);
+          // 更新UI
+          document.getElementById('system-type').value = state.powerSystemParams.systemType;
+          document.getElementById('capacity').value = state.powerSystemParams.capacity;
+          document.getElementById('efficiency').value = state.powerSystemParams.efficiency;
+          document.getElementById('fuel-type').value = state.powerSystemParams.fuelType;
+          document.getElementById('location').value = state.powerSystemParams.location;
+          document.getElementById('investment').value = state.powerSystemParams.investment;
+          document.getElementById('operation-cost').value = state.powerSystemParams.operationCost;
+          document.getElementById('environmental-impact').value = state.powerSystemParams.environmentalImpact;
+          document.getElementById('reliability').value = state.powerSystemParams.reliability;
+          document.getElementById('other-params').value = state.powerSystemParams.otherParams;
+        }
+      }
+
+      // 初始化
+      loadConfig();
+    </script>
+  </body>
+</html>
